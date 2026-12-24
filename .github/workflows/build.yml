@@ -1,4 +1,3 @@
-
 name: APK
 on: [push, workflow_dispatch]
 jobs:
@@ -27,6 +26,19 @@ jobs:
           fi
           sed -i 's/android:label="IBROHIM TV"/android:label="IBRO TV"/' app/src/main/AndroidManifest.xml
           sed -i 's#Download/IbrohimTV#Download/IbroTV#' app/src/main/java/uz/ibrohim/tv/MainActivity.java
+          python3 - <<'PY'
+          import re,base64,os
+          M='app/src/main/'
+          s=open(M+'assets/index.html',encoding='utf-8',errors='replace').read()
+          png=base64.b64decode(re.search(r'<link rel="icon" href="data:image/png;base64,([^"]+)"',s).group(1))
+          def put(p,d):
+              os.makedirs(os.path.dirname(M+p),exist_ok=True)
+              open(M+p,'wb').write(d)
+          put('res/drawable-nodpi/logo.png',png)
+          put('res/mipmap-xxxhdpi/ic_launcher.png',png)
+          put('res/mipmap-anydpi-v26/ic_launcher.xml',b'<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@android:color/black"/><foreground><inset android:drawable="@drawable/logo" android:inset="18%"/></foreground></adaptive-icon>')
+          PY
+          sed -i 's#android:icon="@drawable/ic"#android:icon="@mipmap/ic_launcher"#' app/src/main/AndroidManifest.xml
           echo "android { lint { checkReleaseBuilds false }; buildTypes { release { signingConfig signingConfigs.debug } } }" >> app/build.gradle
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
@@ -39,3 +51,4 @@ jobs:
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/bundle/release/*.aab
+
