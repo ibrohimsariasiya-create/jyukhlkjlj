@@ -1,3 +1,4 @@
+
 name: APK
 on: [push, workflow_dispatch]
 jobs:
@@ -8,6 +9,17 @@ jobs:
       - run: |
           z=$(ls *.zip 2>/dev/null | head -n1)
           if [ -n "$z" ]; then unzip -o "$z"; fi
+          M=app/src/main
+          mkdir -p $M/java/uz/ibrohim/tv $M/assets/lib $M/res/drawable
+          put() { if [ -f "$1" ]; then mv -f "$1" "$2"; fi; }
+          put build.gradle app/build.gradle
+          put ib.p12 app/ib.p12
+          put AndroidManifest.xml $M/AndroidManifest.xml
+          put MainActivity.java $M/java/uz/ibrohim/tv/MainActivity.java
+          put index.html $M/assets/index.html
+          put ib.js $M/assets/ib.js
+          put ic.xml $M/res/drawable/ic.xml
+          for f in hls.min.js mpegts.js dash.all.min.js; do put $f $M/assets/lib/$f; done
           if [ ! -f settings.gradle ] || [ ! -f app/build.gradle ]; then
             echo "Loyiha fayllari topilmadi. Repodagi fayllar:"
             find . -type f -not -path './.git/*'
