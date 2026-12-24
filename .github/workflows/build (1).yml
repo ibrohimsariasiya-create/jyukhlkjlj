@@ -1,0 +1,57 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          z=$(ls *.zip 2>/dev/null | head -n1)
+          if [ -n "$z" ]; then unzip -o "$z"; fi
+          M=app/src/main
+          mkdir -p $M/java/uz/ibrohim/tv $M/assets/lib $M/res/drawable
+          put() { if [ -f "$1" ]; then mv -f "$1" "$2"; fi; }
+          put build.gradle app/build.gradle
+          put ib.p12 app/ib.p12
+          put AndroidManifest.xml $M/AndroidManifest.xml
+          put MainActivity.java $M/java/uz/ibrohim/tv/MainActivity.java
+          put index.html $M/assets/index.html
+          put ib.js $M/assets/ib.js
+          put ic.xml $M/res/drawable/ic.xml
+          for f in hls.min.js mpegts.js dash.all.min.js; do put $f $M/assets/lib/$f; done
+          if [ ! -f settings.gradle ] || [ ! -f app/build.gradle ]; then
+            echo "Loyiha fayllari topilmadi. Repodagi fayllar:"
+            find . -type f -not -path './.git/*'
+            exit 1
+          fi
+          sed -i 's/android:label="IBROHIM TV"/android:label="IBRO TV"/' app/src/main/AndroidManifest.xml
+          sed -i 's#Download/IbrohimTV#Download/IbroTV#' app/src/main/java/uz/ibrohim/tv/MainActivity.java
+          python3 - <<'PY'
+          import re,base64,os,glob
+          M='app/src/main/'
+          own=sorted(glob.glob('logo*.png'))+sorted(glob.glob('*.png'))
+          if own:
+              png=open(own[0],'rb').read()
+          else:
+              s=open(M+'assets/index.html',encoding='utf-8',errors='replace').read()
+              png=base64.b64decode(re.search(r'<link rel="icon" href="data:image/png;base64,([^"]+)"',s).group(1))
+          def put(p,d):
+              os.makedirs(os.path.dirname(M+p),exist_ok=True)
+              open(M+p,'wb').write(d)
+          put('res/drawable-nodpi/logo.png',png)
+          put('res/mipmap-xxxhdpi/ic_launcher.png',png)
+          put('res/mipmap-anydpi-v26/ic_launcher.xml',b'<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@android:color/black"/><foreground><inset android:drawable="@drawable/logo" android:inset="19%"/></foreground></adaptive-icon>')
+          PY
+          sed -i 's#android:icon="@drawable/ic"#android:icon="@mipmap/ic_launcher"#' app/src/main/AndroidManifest.xml
+          echo "android { lint { checkReleaseBuilds false }; buildTypes { release { signingConfig signingConfigs.debug } } }" >> app/build.gradle
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle assembleDebug bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IBRO-TV
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/bundle/release/*.aab
