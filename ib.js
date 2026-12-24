@@ -1,0 +1,15 @@
+(()=>{const I=window.IB;if(!I)return;const ok=()=>Promise.resolve();
+window.Capacitor={Plugins:{App:{addListener(n,f){if(n==='backButton')window.__back=f;return Promise.resolve({remove(){}})},exitApp(){I.exit()}}}};
+Object.defineProperty(document,'pictureInPictureEnabled',{configurable:true,get:()=>true});
+HTMLVideoElement.prototype.requestPictureInPicture=()=>{I.pip();return ok()};
+Object.defineProperty(HTMLMediaElement.prototype,'remote',{configurable:true,get:()=>({prompt(){I.cast();return ok()},watchAvailability:()=>Promise.reject(),cancelWatchAvailability:ok,addEventListener(){}})});
+window.__pip=on=>document.documentElement.classList.toggle('ibpip',on);
+const st=()=>I.playing([...document.querySelectorAll('video')].some(v=>!v.paused));
+['playing','pause','emptied'].forEach(e=>document.addEventListener(e,st,true));
+if(navigator.clipboard)navigator.clipboard.writeText=t=>{I.copy(String(t));return ok()};
+let q=ok();const click=HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click=function(){if(!this.download||!/^(blob|data):/.test(this.href))return click.call(this);
+const name=this.download,got=fetch(this.href).then(r=>r.blob());
+q=q.then(async()=>{const b=await got,C=3<<20;for(let o=0;o===0||o<b.size;o+=C){const d=await new Promise(y=>{const r=new FileReader();r.onload=()=>y(r.result.split(',')[1]||'');r.readAsDataURL(b.slice(o,o+C))});I.save(name,d,o===0,o+C>=b.size)}}).catch(()=>{})};
+const s=document.createElement('style');s.textContent='video::-webkit-media-controls-start-playback-button,video::-webkit-media-controls-overlay-play-button{display:none!important}html.ibpip #v{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important}';document.documentElement.appendChild(s);
+})();

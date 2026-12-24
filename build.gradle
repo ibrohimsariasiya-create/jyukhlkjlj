@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' version '8.5.2' }
+android {
+  namespace 'uz.ibrohim.tv'
+  compileSdk 34
+  defaultConfig { applicationId 'uz.ibrohim.tv'; minSdk 24; targetSdk 34; versionCode 134; versionName '1.34' }
+  signingConfigs { debug { storeFile file('ib.p12'); storeType 'pkcs12'; storePassword 'ibrohim'; keyAlias 'ib'; keyPassword 'ibrohim' } }
+}
