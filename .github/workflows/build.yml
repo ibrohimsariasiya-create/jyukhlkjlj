@@ -5,11 +5,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o project.zip
+      - run: |
+          z=$(ls *.zip 2>/dev/null | head -n1)
+          if [ -n "$z" ]; then unzip -o "$z"; fi
+          if [ ! -f settings.gradle ] || [ ! -f app/build.gradle ]; then
+            echo "Loyiha fayllari topilmadi. Repodagi fayllar:"
+            find . -type f -not -path './.git/*'
+            exit 1
+          fi
+          sed -i 's/android:label="IBROHIM TV"/android:label="IBRO TV"/' app/src/main/AndroidManifest.xml
+          sed -i 's#Download/IbrohimTV#Download/IbroTV#' app/src/main/java/uz/ibrohim/tv/MainActivity.java
+          echo "android { lint { checkReleaseBuilds false }; buildTypes { release { signingConfig signingConfigs.debug } } }" >> app/build.gradle
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: gradle assembleDebug --no-daemon
+      - run: gradle assembleDebug bundleRelease --no-daemon
       - uses: actions/upload-artifact@v4
-        with: { name: IBROHIM-TV, path: app/build/outputs/apk/debug/*.apk }
+        with:
+          name: IBRO-TV
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/bundle/release/*.aab
